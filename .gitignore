@@ -1,0 +1,44 @@
+# Arquivos de ambiente
+.env
+.env.local
+.env.*.local
+
+# Ambiente virtual Python
+.venv/
+venv/
+ENV/
+env/
+
+# Arquivos de cache Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Logs
+*.log
+logs/*.log
+api/link_logs.jsonl
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Builds e distribuições
+build/
+dist/
+*.egg-info/
+
+# Arquivos temporários
+*.tmp
+*.temp
+.cache/

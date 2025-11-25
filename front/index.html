@@ -1,0 +1,256 @@
+﻿<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Link Seguro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="icon" type="image/svg+xml" href="/favicon.png">
+
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <!-- Seu CSS versionado -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="sev-unknown">
+
+  <!-- NAVBAR -->
+  <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom sticky-top" aria-label="Navegação principal">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center brand-tight" href="#verificar" aria-label="Link Seguro — Verificar links">
+        <span class="brand">
+          <img src="favicon.png" alt="" width="32" height="32" aria-hidden="true">
+          <span>Link Seguro</span>
+        </span>
+      </a>
+
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+              aria-controls="mainNav" aria-expanded="false" aria-label="Alternar navegação">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="mainNav">
+        <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
+          <li class="nav-item"><a class="nav-link" href="#verificar">Verificar links</a></li>
+          <li class="nav-item"><a class="nav-link" href="#proteger">Como se proteger</a></li>
+          <li class="nav-item"><a class="nav-link" href="#quem-somos">Quem nós somos</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- VERIFICAR -->
+  <a id="verificar" class="anchor"></a>
+  <main class="container my-4">
+    <div class="card p-3">
+      <p class="subtitle mb-2" data-i18n="subtitle">Verifique links de compras e possíveis golpes</p>
+
+      <label for="url" class="field-label mb-1" data-i18n="url_label">Endereço para verificar</label>
+      <input id="url" class="form-control url" type="url" placeholder="https://exemplo.com" inputmode="url" autocomplete="url" spellcheck="false">
+
+      <!-- Botão -->
+      <div class="d-flex gap-2 align-items-center mt-3">
+        <button id="btnValidar" class="btn btn-primary big" data-i18n="validate">Validar Link</button>
+      </div>
+
+      <!-- Dica (EMBAIXO do botão) -->
+      <div class="mt-2">
+        <p class="hint m-0">
+          <span data-i18n="tip">Dica: o endereço deve começar com</span>
+          <kbd>http://</kbd> <span data-i18n="or">ou</span> <kbd>https://</kbd>.
+        </p>
+      </div>
+
+      <!-- RESULTADO (preenchido via JS) -->
+      <section id="resultado" class="result mt-4" aria-live="polite" aria-atomic="true" hidden>
+        <div id="veredito" class="card p-3 mb-3"></div>
+        <div id="resumo-simples" class="card p-3 mb-3"></div>
+        
+        <!-- Acordeão para detalhes técnicos -->
+        <details class="card p-3 mb-2 detalhes-tecnicos">
+          <summary class="fw-bold text-muted" style="cursor: pointer;">
+            🤓 Informações para nerds
+          </summary>
+          <div id="checklist" class="checklist mt-3"></div>
+        </details>
+        
+        <p class="hint mt-2">
+          <strong>Importante:</strong> Essas verificações ajudam a identificar riscos, mas não garantem segurança absoluta do site.
+        </p>
+      </section>
+
+      <!-- Acordeão/atalho (conteúdo informativo) -->
+      <section class="accordion wrap mt-3">
+        <button id="acc-toggle" class="accordion__toggle" role="button" aria-expanded="false" aria-controls="acc-panel">
+          <span data-i18n="howto_title">Veja como se proteger</span>
+          <span class="chev" aria-hidden="true">▾</span>
+        </button>
+        <div id="acc-panel" class="accordion__panel" hidden></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- COMO SE PROTEGER -->
+  <section id="proteger" class="section" hidden>
+    <div class="psg-wrapper container my-4">
+      <header class="psg-hero">
+        <h2>Como se proteger</h2>
+        <p>Um guia prático e rápido para evitar golpes on-line.</p>
+      </header>
+
+      <div class="psg-grid">
+        <article class="psg-tip wide">
+          <div class="psg-ico">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+              <path d="M17 9V7a5 5 0 0 0-10 0v2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-2Zm-8 0V7a3 3 0 1 1 6 0v2H9Z"/>
+            </svg>
+          </div>
+          <h3>Verifique o cadeado (HTTPS)</h3>
+          <p>Antes de informar dados, confirme se a conexão é segura (<strong>https://</strong>) e se o certificado é válido.</p>
+        </article>
+
+        <article class="psg-tip">
+          <div class="psg-ico">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+              <path d="M4 4h10l-1 3 5 2-2 7H6l1-3-5-2 2-7Z"/>
+            </svg>
+          </div>
+          <h3>Desconfie do "bom demais"</h3>
+          <p>Promoções irresistíveis, ortografia estranha e urgência para pagar rápido são sinais clássicos de golpe.</p>
+        </article>
+
+        <article class="psg-tip">
+          <div class="psg-ico">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+              <path d="M12 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm-6-6a8 8 0 0 1 12 0l-1.5 1.3a6 6 0 0 0-9 0L6 14Zm-3-3a12 12 0 0 1 18 0L19.5 12a10 10 0 0 0-15 0L3 11Z"/>
+            </svg>
+          </div>
+          <h3>Evite Wi-Fi público para transações</h3>
+          <p>Rede aberta facilita interceptação. Prefira dados móveis ou VPN.</p>
+        </article>
+
+        <article class="psg-tip">
+          <div class="psg-ico green">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+              <path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Zm-1 14-3.5-3.5 1.4-1.4L11 12.2l4.7-4.7 1.4 1.4L11 16Z"/>
+            </svg>
+          </div>
+          <h3>Use senhas fortes + 2FA</h3>
+          <p>Crie senhas únicas e ative verificação em duas etapas.</p>
+        </article>
+
+        <article class="psg-tip">
+          <div class="psg-ico">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+              <path d="M10.6 13.4a1 1 0 1 0 1.4 1.4l4-4a3 3 0 0 0-4.2-4.2l-1.2 1.2a1 1 0 1 0 1.4 1.4l1.2-1.2a1 1 0 1 1 1.4 1.4l-4 4Z"/>
+              <path d="M13.4 10.6a1 1 0 1 0-1.4-1.4l-4 4a3 3 0 0 0 4.2 4.2l1.2-1.2a1 1 0 1 0-1.4-1.4l-1.2 1.2a1 1 0 1 1-1.4-1.4l4-4Z"/>
+            </svg>
+          </div>
+          <h3>Confira a URL de verdade</h3>
+          <p>Desconfie de links encurtados, IP no lugar do domínio e homógrafos.</p>
+        </article>
+
+        <div class="psg-callout">
+          <h3>Se cair em golpe, o que fazer?</h3>
+          <ul>
+            <li>Bloqueie o cartão/PIX e avise o banco.</li>
+            <li>Troque senhas e ative 2FA.</li>
+            <li>Guarde prints e registre boletim de ocorrência.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- QUEM NÓS SOMOS -->
+  <section id="quem-somos" class="section" hidden>
+    <div class="abt-wrap">
+      <header class="abt-hero">
+        <h2>Quem nós somos</h2>
+        <p><strong>Link Seguro</strong> é uma iniciativa que ajuda qualquer pessoa a reconhecer golpes on-line e
+           a conferir se um link é confiável, apresentando um veredito simples e educativo.</p>
+      </header>
+
+      <div class="abt-grid">
+        <!-- Missão / Propósito -->
+        <article class="abt-card">
+          <div class="ico">
+            <!-- alvo/propósito -->
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+              <path d="M12 2a10 10 0 1 0 .001 20.001A10 10 0 0 0 12 2Zm0 16a6 6 0 1 1 0-12 6 6 0 0 1 0 12Zm1-9h-2v3.586l2.707 2.707 1.414-1.414L13 11.586V9Z"/>
+            </svg>
+          </div>
+          <h3>Missão</h3>
+          <p>Reduzir fraudes digitais e promover educação para segurança on-line por meio de uma checagem clara e acessível.</p>
+          <ul>
+            <li>Informação simples e direta para todos.</li>
+            <li>Foco em prevenção e conscientização.</li>
+          </ul>
+        </article>
+
+        <!-- Como atuamos / O que verificamos -->
+        <article class="abt-card">
+          <div class="ico green">
+            <!-- check-list -->
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+              <path d="M9 11l-2 2-1-1 3-3 6 6 5-5 1 1-6 6-6-6Z"/>
+              <path d="M4 5h16v2H4zM4 19h16v2H4z"/>
+            </svg>
+          </div>
+          <h3>Como atuamos</h3>
+          <p>O sistema faz checagens automáticas da URL e exibe um checklist de 5 pontos:</p>
+          <ul>
+            <li>Conexão segura (HTTPS e certificado válido).</li>
+            <li>Idade do domínio (registro/antiguidade).</li>
+            <li>Reputação em listas de abuso.</li>
+            <li>Resposta do site (sem erro de rede).</li>
+            <li>Padrões suspeitos na URL (IP/"homógrafo").</li>
+          </ul>
+        </article>
+
+        <!-- Princípios / Compromissos -->
+        <article class="abt-card wide">
+          <div class="ico">
+            <!-- coração/valores -->
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+              <path d="M12 21s-7.5-4.6-9.6-8.2C.7 9.4 2.2 6 5.6 6c2 0 3.4 1.2 4.4 2.5C11.9 7.2 13.3 6 15.3 6c3.4 0 4.9 3.4 3.2 6.8C19.5 16.4 12 21 12 21Z"/>
+            </svg>
+          </div>
+          <h3>Princípios</h3>
+          <ul>
+            <li><strong>Privacidade:</strong> não coletamos dados sensíveis do usuário durante a verificação.</li>
+            <li><strong>Transparência:</strong> critérios visíveis e linguagem objetiva.</li>
+            <li><strong>Acessibilidade:</strong> design simples, responsivo e inclusivo.</li>
+          </ul>
+        </article>
+
+        <!-- Banner / Statement final -->
+        <div class="abt-banner">
+          <strong>Nosso objetivo</strong> é orientar, prevenir e empoderar quem navega.  
+          Cole a URL, veja o checklist e tome decisões com mais segurança.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot text-center py-3 border-top">
+    <small>© <span id="year"></span> Link Seguro</small>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    // Detectar ambiente automaticamente
+    window.LINKSEGURO_API = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+      ? 'http://localhost:8000'
+      : 'https://api.vitorroman.com.br';
+  </script>
+  <script src="script.js"></script>
+
+</body>
+</html>
