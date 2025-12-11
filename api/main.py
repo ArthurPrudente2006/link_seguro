@@ -16,6 +16,13 @@ logger = logging.getLogger(__name__)
 # Carrega variáveis de ambiente
 load_dotenv()
 
+import ipaddress
+import socket
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitedExceeded
+from fastapi import Request
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 try:
     from . import logdb
     from . import api_integrations
@@ -43,7 +50,94 @@ from pydantic import BaseModel, HttpUrl
 # Configuração FastAPI
 # =========================
 
+# Redes bloqueadas para proteção SSRF
+BLOCKED_NETWORKS = [
+    ipaddress.ip_network('127.0.0.0/8'),      # localhost
+    ipaddress.ip_network('10.0.0.0/8'),       # private
+    ipaddress.ip_network('172.16.0.0/12'),    # private
+    ipaddress.ip_network('192.168.0.0/16'),   # private
+    ipaddress.ip_network('169.254.0.0/16'),   # link-local
+    ipaddress.ip_network('::1/128'),          # IPv6 localhost
+    ipaddress.ip_network('fc00::/7'),         # IPv6 private
+]
+
+def is_safe_url(url: str) -> bool:
+    """Valida se URL não aponta para recursos internos (proteção SSRF)"""
+    try:
+        parsed = urlparse(url)
+        host = parsed.hostname
+        
+        if not host:
+            logger.warning(f"URL sem hostname: {url}")
+            return False
+        
+        # Bloqueia hostnames suspeitos
+        suspicious_hosts = ['metadata.google.internal', 'instance-data', 'localhost']
+        if any(sus in host.lower() for sus in suspicious_hosts):
+            logger.warning(f"Hostname suspeito bloqueado: {host}")
+            return False
+            
+        # Tenta resolver como IP direto
+        try:
+            ip = ipaddress.ip_address(host)
+            for network in BLOCKED_NETWORKS:
+                if ip in network:
+                    logger.warning(f"IP privado bloqueado: {ip}")
+                    return False
+        except ValueError:
+            # Não é IP, é domínio - resolve DNS
+            try:
+                resolved_ip = socket.gethostbyname(host)
+                ip = ipaddress.ip_address(resolved_ip)
+                for network in BLOCKED_NETWORKS:
+                    if ip in network:
+                        logger.warning(f"Domínio resolve para IP privado: {host} -> {ip}")
+                        return False
+            except socket.gaierror as e:
+                logger.error(f"Erro ao resolver DNS para {host}: {e}")
+                return False
+            except Exception as e:
+                logger.error(f"Erro inesperado ao validar {host}: {e}")
+                return False
+                
+        return True
+    except Exception as e:
+        logger.error(f"Erro ao validar segurança da URL: {e}", exc_info=True)
+        return False
+
+
+def sanitize_url_for_log(url: str) -> str:
+    """Remove query params e fragmentos dos logs (proteção de dados sensíveis)"""
+    try:
+        parsed = urlparse(url)
+        return f"{parsed.scheme}://{parsed.netloc}{parsed.path}"
+    except Exception:
+        return "[URL inválida]"
+
+# ============================================================
+
 app = FastAPI(title="Validador de Links", version="2.0.1")
+
+# ========== ADICIONE AQUI (LOGO APÓS app = FastAPI) ==========
+
+# Rate Limiting
+limiter = Limiter(key_func=get_remote_address)
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+# Trusted Host Middleware
+app.add_middleware(
+    TrustedHostMiddleware, 
+    allowed_hosts=[
+        "vitorroman.com.br", 
+        "www.vitorroman.com.br",
+        "api.vitorroman.com.br", 
+        "localhost",
+        "127.0.0.1"
+    ]
+)
+
+# ============================================================
 
 # CORS: liberar front local
 DEBUG = os.getenv("DEBUG", "false").lower() == "true"
@@ -72,6 +166,22 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    """Adiciona headers de segurança em todas as respostas"""
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-XSS-Protection"] = "1; mode=block"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    
+    # HSTS apenas em produção
+    if not DEBUG:
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains; preload"
+    
+    return response
+
+
 DEFAULT_TIMEOUT = httpx.Timeout(15.0, connect=15.0, read=15.0, write=15.0)
 UA = "LinkChecker/2.0 (+https) - like curl/8.x;"
 
@@ -84,6 +194,25 @@ security_apis = api_integrations.SecurityAPIs()
 
 class ValidateRequest(BaseModel):
     url: HttpUrl
+
+    
+    @validator('url')
+    def validate_url_scheme(cls, v):
+        """Valida esquema e tamanho da URL"""
+        if v.scheme not in ['http', 'https']:
+            raise ValueError('Apenas http:// e https:// são permitidos')
+        
+        url_str = str(v)
+        if len(url_str) > 2048:
+            raise ValueError('URL muito longa (máximo 2048 caracteres)')
+        
+        # Bloqueia URLs com caracteres suspeitos
+        suspicious_chars = ['<', '>', '{', '}', '|', '\\', '^', '`']
+        if any(char in url_str for char in suspicious_chars):
+            raise ValueError('URL contém caracteres inválidos')
+        
+        return v
+    
 
 class ValidateResponse(BaseModel):
     verdict: str
@@ -115,6 +244,24 @@ def normalize_headers(headers: httpx.Headers | Dict[str, str]) -> Dict[str, str]
 
 def fetch_url(url: str) -> Dict[str, Any]:
     """Faz requisição HTTP(s) com httpx + tratamento de erros"""
+   
+    # Validação SSRF
+    if not is_safe_url(url):
+        logger.warning(f"🚫 URL bloqueada por segurança: {sanitize_url_for_log(url)}")
+        return {
+            "status_code": None,
+            "error": "URL bloqueada por questões de segurança (possível SSRF)",
+            "error_type": "SecurityError",
+            "error_details": "A URL aponta para um recurso interno ou privado",
+            "source": "Security validation",
+            "url_final": url,
+            "headers": {},
+            "body_preview": "",
+        }
+    
+
+
+    
     headers = {"User-Agent": UA}
     
     try:
@@ -464,6 +611,10 @@ def clean_url(url: str) -> Dict[str, Any]:
 
 def analyze_url(url: str) -> ValidateResponse:
     """Função principal de análise"""
+ 
+    logger.info(f"Analisando {sanitize_url_for_log(url)}")
+    
+
     url_info = clean_url(url)
     host = url_info["host"]
     scheme = url_info["scheme"]

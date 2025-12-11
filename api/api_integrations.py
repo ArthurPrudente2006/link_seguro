@@ -16,7 +16,12 @@ class SecurityAPIs:
         self.google_key = os.getenv("GOOGLE_SAFE_BROWSING_KEY")
         self.urlscan_key = os.getenv("URLSCAN_API_KEY")
         self.virustotal_key = os.getenv("VIRUSTOTAL_API_KEY")
-        self.timeout = httpx.Timeout(10.0, connect=10.0)
+        self.timeout = httpx.Timeout(
+            timeout=15.0,   # timeout total
+            connect=10.0,   # conexão
+            read=10.0,      # leitura
+            write=5.0       # escrita
+        )
     
     def check_google_safe_browsing(self, url: str) -> Dict[str, Any]:
         """Verifica URL no Google Safe Browsing API v4"""
@@ -25,6 +30,12 @@ class SecurityAPIs:
                 "error": "API key não configurada",
                 "checked": False,
                 "details": "Configure GOOGLE_SAFE_BROWSING_KEY no .env"
+            }
+        if len(url) > 2048:
+            return {
+                "error": "URL muito longa",
+                "checked": False,
+                "details": "URL excede 2048 caracteres"
             }
         
         try:
@@ -93,6 +104,13 @@ class SecurityAPIs:
         if not self.virustotal_key:
             return {"error": "API key não configurada", "checked": False}
         
+        if len(url) > 2048:
+            return {
+                "error": "URL muito longa",
+                "checked": False,
+                "details": "URL excede 2048 caracteres"
+            }
+        
         try:
             import base64
             url_id = base64.urlsafe_b64encode(url.encode()).decode().strip("=")
@@ -143,6 +161,12 @@ class SecurityAPIs:
         if not self.otx_key:
             return {"error": "API key não configurada", "checked": False}
         
+        if len(url) > 2048:
+            return {
+                "error": "URL muito longa",
+                "checked": False,
+                "details": "URL excede 2048 caracteres"
+            } 
         try:
             parsed = urlparse(url)
             domain = parsed.hostname or parsed.path
@@ -176,6 +200,13 @@ class SecurityAPIs:
     
     def check_urlscan(self, url: str) -> Dict[str, Any]:
         """Verifica URL no URLScan.io"""
+        if len(url) > 2048:
+            return {
+                "error": "URL muito longa",
+                "checked": False,
+                "details": "URL excede 2048 caracteres"
+            }
+
         try:
             parsed = urlparse(url)
             domain = parsed.hostname or parsed.path
